@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# The tutorial site (MkDocs + Material).
+# Build: mkdocs build --strict; preview: mkdocs serve.
+# Toolchain: docs/requirements.txt.
+
+site_name: "SeaHorn by example: reference counts in Linux drivers"
+site_description: A SeaHorn tutorial on device-tree reference counting in Linux drivers.
+use_directory_urls: true
+
+docs_dir: docs
+site_dir: site
+
+exclude_docs: |
+  /requirements.txt
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-night
+        name: Switch to system preference
+  features:
+    - navigation.sections
+    - navigation.footer
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search
+
+nav:
+  - "Overview and step 1": index.md
+  - "Step 2: a real leak": bug.md
+  - "Step 3: proving the fix": proof.md
+  - "Step 4: a false alarm": abstraction.md
+  - "Notes for instructors": instructors.md
+
+markdown_extensions:
+  - attr_list
+  - md_in_html
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
