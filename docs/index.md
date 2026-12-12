@@ -214,4 +214,26 @@ watched node and is unavailable. With the `of_node_put()` in place, no run
 can fail. `--inline` inlines every function into `main`; the
 [instructor notes](instructors.md#why-inline) explain why we always use it.
 
+To see the failing run, ask for an executable counterexample. `sea exe-cex`
+solves the same problem and builds a program that replays the run; with
+`-DOF_TRACE` the environment model prints each step that concerns the
+watched node:
+
+```console
+$ sea exe-cex --inline -DOF_TRACE -o warmup-cex warmup.c
+$ ./warmup-cex
+[env] watching one arbitrary node: refs=0
+[env] tree lookup returns the watched node
+[env] get watched node: refs=1
+[env] the watched node is not available
+[env] probe returned -19: refs=1
+[sea] __VERIFIER_error was executed
+```
+
+Read it against the code: `of_get_child_by_name()` returns the watched node
+and takes a reference on it; `of_device_is_available()` says no; probe
+returns -19, which is `-ENODEV`, and the reference is still held. `make
+warmup-cex` runs the same two commands. [Step 2](bug.md#reading-the-counterexample)
+looks at these replays in more detail.
+
 Next: [a real leak](bug.md).

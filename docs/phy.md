@@ -180,6 +180,7 @@ registered PHY drivers, and some impossible ones.
 $ make phy-bug
 phy-bug          sat     (expected sat  )    0.7 s  ok
 $ make phy-cex
+[env] watching one arbitrary node: refs=0
 [env] tree lookup returns the watched node
 [env] get watched node: refs=1
 [env] the watched node is compatible with "usb-nop-xceiv"
@@ -237,6 +238,7 @@ and SeaHorn still says `sat`:
 $ make phy-fix1
 phy-fix1         sat     (expected sat  )    2.1 s  ok
 $ make phy-fix1-cex
+[env] watching one arbitrary node: refs=0
 [env] tree lookup returns the watched node
 [env] get watched node: refs=1
 [env] the watched node is not compatible with "usb-nop-xceiv"
@@ -245,6 +247,7 @@ $ make phy-fix1-cex
 [env] tree lookup returns another node
 [env] tree lookup returns the watched node
 [env] get watched node: refs=2
+[env] the watched node is not available
 [env] put watched node: refs=1
 [env] helper returned: refs=1
 [sea] __VERIFIER_error was executed
@@ -256,8 +259,8 @@ child nodes is another node too. The first child is the watched node, and
 the iterator takes a second reference on it (`refs=2`). It is the node we
 are looking for, so the lookup returns from inside
 `for_each_child_of_node()` and keeps that reference: the leak of step 2,
-in another place. `_of_phy_get()` then drops its own reference
-(`refs=1`), and one is left.
+in another place. `_of_phy_get()` then finds the node unavailable, drops
+its own reference (`refs=1`) and returns; one is left.
 
 In the flow of the lookup, the iterator's +1 on `child` is dropped on every
 path that goes on to the next child, but not on the `return` inside the

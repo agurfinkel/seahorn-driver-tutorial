@@ -11,7 +11,7 @@ STEP := scripts/step.sh
 PF := pf --inline
 BMC := bpf --bmc=mono --inline
 
-.PHONY: all check warmup bug cex fix invars bmc nested nested-invars deep \
+.PHONY: all check warmup warmup-cex bug cex fix invars bmc nested nested-invars deep \
 	nested-bmc coarse coarse-cex phy-bug phy-cex phy-fix1 phy-fix1-cex phy-fix \
 	phy-invars phy-bmc reach clean
 
@@ -21,6 +21,13 @@ all: check
 warmup:
 	@$(STEP) warmup-bug sat $(PF) warmup.c
 	@$(STEP) warmup-fix unsat $(PF) -DTUTORIAL_FIX warmup.c
+
+# Step 1: replay the failing run of the warm-up, with the model's prints.
+warmup-cex:
+	@mkdir -p build
+	@cd examples && $(SEA) exe-cex --inline -DOF_TRACE -o ../build/warmup-cex --harness ../build/warmup-cex.ll \
+		warmup.c >../build/warmup-cex.log 2>&1
+	@./build/warmup-cex; test $$? -ne 0
 
 # Step 2: the v6.6 mediatek driver leaks a child node.
 bug:
@@ -119,7 +126,7 @@ reach:
 	@$(STEP) reach-nested sat $(PF) -DOF_REACH kirin_probe.c
 	@$(STEP) reach-phy sat $(PF) -DOF_REACH $(PHY_FIX) phy_roothub.c
 
-check: warmup bug cex fix bmc nested nested-bmc deep coarse coarse-cex \
+check: warmup warmup-cex bug cex fix bmc nested nested-bmc deep coarse coarse-cex \
 	phy-bug phy-cex phy-fix1 phy-fix1-cex phy-fix phy-bmc reach
 	@echo "check: all verdicts as expected"
 

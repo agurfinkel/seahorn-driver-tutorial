@@ -101,8 +101,10 @@ makes the environment print each step that concerns the watched node:
 
 ```console
 $ make cex
+[env] watching one arbitrary node: refs=0
 [env] tree lookup returns the watched node
 [env] get watched node: refs=1
+[env] the watched node is available
 [env] of_find_device_by_node returns NULL
 [env] probe returned -517: refs=1
 [sea] __VERIFIER_error was executed

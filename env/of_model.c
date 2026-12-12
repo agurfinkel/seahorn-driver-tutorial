@@ -39,6 +39,7 @@ static void of_model_init(void)
 	of_refs = 0;
 	of_devres_refs = 0;
 	of_gets = 0;
+	of_trace("[env] watching one arbitrary node: refs=0\n");
 }
 
 static void of_model_check_probe_exit(int ret)
@@ -142,8 +143,11 @@ static int of_parse_phandle_with_args(const struct device_node *np,
 
 static bool of_device_is_available(const struct device_node *device)
 {
-	(void)device;
-	return nd_bool();
+	bool yes = nd_bool();
+	of_trace("[env] %s node is %savailable\n",
+		 device == of_watched ? "the watched" : "another",
+		 yes ? "" : "not ");
+	return yes;
 }
 
 static int of_device_is_compatible(const struct device_node *device,

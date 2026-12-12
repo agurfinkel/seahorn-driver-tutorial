@@ -33,8 +33,10 @@ with `-DOF_COARSE_OWNERSHIP`:
 $ make coarse
 coarse           sat     (expected sat  )    0.8 s  ok
 $ make coarse-cex
+[env] watching one arbitrary node: refs=0
 [env] tree lookup returns the watched node
 [env] get watched node: refs=1
+[env] the watched node is available
 [env] of_find_device_by_node returns a device
 [env] get watched node: refs=2
 [env] tree lookup returns NULL
