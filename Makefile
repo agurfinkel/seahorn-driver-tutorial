@@ -12,7 +12,8 @@ PF := pf --inline
 BMC := bpf --bmc=mono --inline
 
 .PHONY: all check warmup bug cex fix invars bmc nested nested-invars deep \
-	nested-bmc coarse coarse-cex reach clean
+	nested-bmc coarse coarse-cex phy-bug phy-cex phy-fix1 phy-fix1-cex phy-fix \
+	phy-invars phy-bmc reach clean
 
 all: check
 
@@ -77,12 +78,49 @@ coarse-cex:
 		>../build/coarse-cex.log 2>&1
 	@./build/coarse-cex; test $$? -ne 0
 
+# Step 5: the PHY core leaks a node, reached through the USB core.
+PHY_FIX := -DTUTORIAL_FIX -DTUTORIAL_FIX2
+
+phy-bug:
+	@$(STEP) phy-bug sat $(PF) phy_roothub.c
+
+phy-cex:
+	@mkdir -p build
+	@cd examples && $(SEA) exe-cex --inline -DOF_TRACE -o ../build/phy-cex --harness ../build/phy-cex.ll \
+		phy_roothub.c >../build/phy-cex.log 2>&1
+	@./build/phy-cex; test $$? -ne 0
+
+# Step 5: the first fix alone; SeaHorn finds a second leak.
+phy-fix1:
+	@$(STEP) phy-fix1 sat $(PF) -DTUTORIAL_FIX phy_roothub.c
+
+phy-fix1-cex:
+	@mkdir -p build
+	@cd examples && $(SEA) exe-cex --inline -DOF_TRACE -DTUTORIAL_FIX -o ../build/phy-fix1-cex \
+		--harness ../build/phy-fix1-cex.ll phy_roothub.c >../build/phy-fix1-cex.log 2>&1
+	@./build/phy-fix1-cex; test $$? -ne 0
+
+# Step 5: both fixes, proved for every device tree and every provider list.
+phy-fix:
+	@$(STEP) phy-fix unsat $(PF) $(PHY_FIX) phy_roothub.c
+
+phy-invars:
+	@mkdir -p build
+	@cd examples && $(SEA) $(PF) --show-invars $(PHY_FIX) phy_roothub.c \
+		2>/dev/null | sed -f ../scripts/tidy-invars.sed
+
+phy-bmc:
+	@$(STEP) phy-bmc-bug-1 sat $(BMC) --bound=1 phy_roothub.c
+	@$(STEP) phy-bmc-fix-1 unsat $(BMC) --bound=1 $(PHY_FIX) phy_roothub.c
+
 # Controls: the failing exits the proofs talk about are reachable.
 reach:
 	@$(STEP) reach-fix sat $(PF) -DOF_REACH -DTUTORIAL_FIX mtk_probe.c
 	@$(STEP) reach-nested sat $(PF) -DOF_REACH kirin_probe.c
+	@$(STEP) reach-phy sat $(PF) -DOF_REACH $(PHY_FIX) phy_roothub.c
 
-check: warmup bug cex fix bmc nested nested-bmc deep coarse coarse-cex reach
+check: warmup bug cex fix bmc nested nested-bmc deep coarse coarse-cex \
+	phy-bug phy-cex phy-fix1 phy-fix1-cex phy-fix phy-bmc reach
 	@echo "check: all verdicts as expected"
 
 clean:

@@ -17,12 +17,6 @@
  */
 #include "kernel_stubs.h"
 
-#ifdef OF_TRACE /* <stdio.h> comes in through of_model.h */
-#define of_trace(...) printf(__VA_ARGS__)
-#else
-#define of_trace(...) ((void)0)
-#endif
-
 static struct device_node *of_watched; /* [E4] the arbitrary watched node */
 static int of_refs;        /* references the driver holds on it */
 static int of_devres_refs; /* ... of which devres resources own (E5) */
@@ -62,6 +56,18 @@ static void of_model_check_probe_exit(int ret)
 		sassert(of_gets == 0);
 #endif
 	}
+}
+
+/* For a helper that keeps no node (step 5): the check holds on every
+ * return, success or failure. */
+static void of_model_check_balanced(void)
+{
+	of_trace("[env] helper returned: refs=%d\n", of_refs);
+#ifndef OF_REACH
+	sassert(of_refs == 0);
+#else
+	sassert(of_gets == 0);
+#endif
 }
 
 /* ---- [E2] Reference contracts ---- */
@@ -111,12 +117,54 @@ static struct device_node *of_get_child_by_name(const struct device_node *node,
 	return of_node_get(nd_node());
 }
 
+/* The contract in drivers/of/base.c: on success the caller owns a
+ * reference to out_args->np; on error out_args is not filled. */
+static int of_parse_phandle_with_args(const struct device_node *np,
+				      const char *list_name,
+				      const char *cells_name, int index,
+				      struct of_phandle_args *out_args)
+{
+	struct device_node *n;
+	(void)np;
+	(void)list_name;
+	(void)cells_name;
+	(void)index;
+	if (nd_bool())
+		return -ENOENT;
+	n = nd_node();
+	assume(n != NULL);
+	out_args->np = of_node_get(n);
+	out_args->args_count = 0;
+	return 0;
+}
+
 /* ---- [E3] Queries that take no references ---- */
 
 static bool of_device_is_available(const struct device_node *device)
 {
 	(void)device;
 	return nd_bool();
+}
+
+static int of_device_is_compatible(const struct device_node *device,
+				   const char *compat)
+{
+	bool yes = nd_bool();
+	(void)compat;
+	of_trace("[env] %s node is %scompatible with \"%s\"\n",
+		 device == of_watched ? "the watched" : "another",
+		 yes ? "" : "not ", compat);
+	return yes;
+}
+
+static int of_count_phandle_with_args(const struct device_node *np,
+				      const char *list_name,
+				      const char *cells_name)
+{
+	(void)np;
+	(void)list_name;
+	(void)cells_name;
+	return nd_int();
 }
 
 static const struct of_device_id *

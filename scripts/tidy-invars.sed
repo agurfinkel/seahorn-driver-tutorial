@@ -7,4 +7,5 @@ s/select([^,()]*, [a-z_]*@%\{0,1\}of_devres_refs)/devres_refs/g
 s/select([^,()]*, [a-z_]*@%\{0,1\}of_watched)/W/g
 s/main@%//g
 s/(-1\*\([A-Za-z_.][A-Za-z_.0-9]*\))/-\1/g
+s/(-1\*\(select([^()]*)\))/-\1/g
 s/+-/ - /g
