@@ -21,7 +21,10 @@ invariants* on its own. You will:
    can run;
 3. prove the fixed driver for every device tree, read the invariant SeaHorn
    found, and see why bounded model checking cannot give the same answer;
-4. watch a too-coarse environment produce a false alarm, and refine it.
+4. watch a too-coarse environment produce a false alarm, and refine it;
+5. verify a core helper through its caller: a leak that only some device
+   nodes trigger, a second leak behind the first, and a proof whose outer
+   invariant summarises a whole call.
 
 The audience is students who know C and some logic. No kernel build is
 needed: the driver code is copied from Linux v6.6, and a few hundred lines of
@@ -45,6 +48,9 @@ it does not hold (an over-put, which can free a node still in use).
 | 3 | kirin PCIe probe, three nested loops | `make nested` | `unsat`: proved | 7 s |
 | 3 | both, with bounded model checking | `make bmc`, `make nested-bmc`, `make deep` | bounded answers only | 0.6 s to minutes |
 | 4 | the fixed mediatek probe, coarse environment | `make coarse` | `sat`: a false alarm | 0.8 s |
+| 5 | PHY core (`_of_phy_get`) through the USB core, v6.6 | `make phy-bug` | `sat`: a leak | 0.7 s |
+| 5 | the same, first fix only | `make phy-fix1` | `sat`: a second leak | 2.1 s |
+| 5 | the same, both fixes | `make phy-fix` | `unsat`: proved | 4.6 s |
 
 SeaHorn reports `sat` when the assertion can fail (a bug, or a false alarm)
 and `unsat` when it cannot fail on any run. Times are single runs on the
@@ -72,17 +78,18 @@ The repository has three kinds of code, kept apart:
 
 | Directory | Contents |
 |---|---|
-| `kernel/` | driver code copied from Linux v6.6, verbatim except where a comment says `DEVIATION` |
+| `kernel/` | kernel code copied from Linux v6.6 (two drivers, the PHY core, a USB core helper), verbatim except where a comment says `DEVIATION` |
 | `env/` | the hand-written environment: the device-tree model and kernel stubs |
-| `examples/` | the harnesses: a `main` that runs `probe` once and checks the property |
+| `examples/` | the harnesses: a `main` that runs `probe` (or, in step 5, a helper) once and checks the property |
 
 ## The environment
 
 SeaHorn verifies a whole program, so something has to stand in for the
 kernel around the driver. We write that environment by hand, in
 `env/of_model.c` and `env/kernel_stubs.h`. Each choice in it is an
-assumption under which a proof holds, tagged E1 to E5 in the source. The
-first four are below; E5 comes up in [step 4](abstraction.md).
+assumption under which a proof holds, tagged E1 to E6 in the source. The
+first four are below; E5 comes up in [step 4](abstraction.md) and E6 in
+[step 5](phy.md).
 
 **E1. The device tree is unknown.** The model never builds a tree. A node is
 just an address, and each call that walks the tree returns either `NULL` or an

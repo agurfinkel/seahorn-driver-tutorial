@@ -53,6 +53,7 @@ nav:
   - "Step 2: a real leak": bug.md
   - "Step 3: proving the fix": proof.md
   - "Step 4: a false alarm": abstraction.md
+  - "Step 5: a leak in a core helper": phy.md
   - "Notes for instructors": instructors.md
 
 markdown_extensions:

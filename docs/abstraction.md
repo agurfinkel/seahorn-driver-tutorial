@@ -116,6 +116,7 @@ where a real bug could hide, and each says how it was checked.
 | E3 | Every other call takes no node reference. | A call that does take one (as `drm_of_component_match_add` does) would go uncounted. | reading each called function; one exception is modelled, and one is false in v6.6 (below) |
 | E4 | The driver starts with no references on the watched node, and one arbitrary node stands for all. | Borrowed references (`dev->of_node`) would be miscounted if the driver dropped them. | the over-put check `sassert(of_refs > 0)` |
 | E5 | A failed probe releases the device's devres resources. | Leaks through devres-owned references would be hidden. | reading `drivers/base/dd.c` and `component.c` |
+| E6 | (step 5) Any number of PHY providers, with any nodes; `of_xlate()` takes no node reference. | A provider callback that takes one would go uncounted. | its form, as E1; reading `of_phy_simple_xlate()` |
 
 Three more facts bound what an `unsat` means:
 
@@ -157,7 +158,7 @@ property points at a `usb-nop-xceiv` node makes probe fail with a leaked
 reference, and the `unsat` of step 3 does not cover it. The leak is in the
 PHY core, not in the driver, and such a tree is unlikely on a real board,
 but it shows why each E3 claim has to be checked, by reading or by
-verifying the callee as well (exercise 4).
+verifying the callee as well. [Step 5](phy.md) verifies the callee.
 
 ## Counterexamples and E1
 
@@ -173,13 +174,15 @@ one the kernel can produce.
 1. In the coarse environment, which other runs fail? Change the
    `component_add()` stub to always succeed and run `make coarse` again.
 2. `drivers/pinctrl/pinctrl-single.c` (v6.6, lines 1338 to 1367) calls
-   `of_parse_phandle_with_args()` in a loop, from `pcs_probe()`. Write the
-   contract of that function as an environment function (a reference in
-   `out_args->np` only when it returns 0), write a harness for
-   `pcs_add_gpio_func()`, and decide whether its error path leaks.
+   `of_parse_phandle_with_args()` in a loop, from `pcs_probe()`. The
+   environment has the contract of that function since step 5 (a
+   reference in `out_args->np` only when it returns 0). Write a harness
+   for `pcs_add_gpio_func()`, and decide whether its error path leaks.
 3. Write the contract of `of_parse_phandle_with_args()` too coarsely, so
    that a failed lookup may still return a reference. What does SeaHorn say
    about a correct loop that ends when the lookup fails?
-4. Replace the stub of `kirin_pcie_power_on()` by a call to a model of
-   `_of_phy_get()` that keeps its code and uses the contract of exercise 2.
-   SeaHorn should report the leak described above.
+4. Before reading step 5: replace the stub of `kirin_pcie_power_on()` by
+   a call to a model of `_of_phy_get()` that keeps its code and uses the
+   contract of exercise 2. SeaHorn should report the leak described above.
+
+Next: [a leak in a core helper](phy.md).

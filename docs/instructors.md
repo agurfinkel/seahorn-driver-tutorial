@@ -13,7 +13,10 @@ All times include compilation and come from one shared machine (load about
 | nested loops | `make nested` | `unsat` | 7.0 s, 7.3 s, 6.6 s (Spacer: 6.4 s, 6.7 s, 5.9 s) |
 | planted leak | `make deep` | `sat` (pf), `unsat`/`sat` (BMC 1/2) | 8.5 s, 0.9 s, 11.2 s |
 | coarse | `make coarse` | `sat` | 0.8 s |
-| everything | `make check` | as expected | 77 s |
+| PHY core, v6.6 | `make phy-bug` | `sat` | 0.7 s |
+| PHY core, first fix | `make phy-fix1` | `sat` | 2.1 s |
+| PHY core, both fixes | `make phy-fix` | `unsat` | 4.2 s, 5.5 s, 4.6 s |
+| everything | `make check` | as expected | 80 s |
 
 BMC grows quickly with the bound:
 
@@ -21,6 +24,7 @@ BMC grows quickly with the bound:
 |---|---|---|---|---|---|
 | fixed mediatek probe (one loop) | 0.6 s | | 1.5 s | 9.5 s | 93 s |
 | kirin probe (three nested loops) | 0.9 s | 36 s | 270 s | | |
+| fixed PHY core via USB core (three nested loops) | 0.9 s | 67 s | 276 s | | |
 
 ## Why `--inline`
 
@@ -52,6 +56,12 @@ These warnings appear in the logs and are harmless for this tutorial:
   the memory starts zeroed.
 - `Warning: DsaInfo requires ... alloca [32 x i8] ... to have a name`: the
   local buffer `char name[32]` in the kirin code.
+- Step 5: `not lowering an initializer for a global struct` for
+  `env_provider`, `env_provider_dev` and `env_phy_ops` (the environment's
+  provider and PHY objects, which it fills before use);
+  `DsaInfo requires ... inttoptr i32 -19 ... to have a name` (the error
+  pointer `ERR_PTR(-ENODEV)`); and `initializing DSA node due to
+  memset()`.
 
 ## Choices behind the environment
 
@@ -87,9 +97,16 @@ use it.
 
 ## Known gaps
 
-- The leak in step 2 is in Linux v6.6. The tutorial does not name the commit
-  that fixed it upstream; [step 2](bug.md#is-this-a-real-bug) shows how to
-  find it in a kernel clone.
+- The leak in step 2 is in Linux v6.6. [Step 2](bug.md#is-this-a-real-bug)
+  names the upstream fix as a stable-kernel posting gives it; check it in
+  a kernel clone before you quote the hash.
+- For the `usb-nop-xceiv` leak of step 5, fixing patches were posted in
+  late 2024; the tutorial does not say whether one was merged. The second
+  leak of step 5 (`of_phy_provider_lookup()`) comes from reading v6.6; the
+  tutorial does not say whether it was reported or fixed upstream.
+- Step 5 changes the property: it checks the helper on every return, not
+  only on failure, because the `usb-nop-xceiv` leak happens on a run that
+  succeeds. Exercise 1 of step 5 shows what the probe property misses.
 - The invariants are printed over LLVM value names (`.02.i.i22`), which
   change with the compiler and the code. The tables on the [proof
   page](proof.md) map them for the versions shown.
