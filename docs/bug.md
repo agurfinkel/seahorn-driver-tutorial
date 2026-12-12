@@ -142,13 +142,16 @@ component is probed before its device exists.
 A leaked reference to a node of the boot-time device tree does not free
 memory late; the node is never freed anyway. It matters for nodes that can go
 away (device-tree overlays), and it breaks the counting that other code
-relies on. Later kernels changed this loop. We have not pinned the fixing
-commit here; in a kernel clone,
+relies on.
+
+The leak was fixed upstream in 2024 by "drm/mediatek: ovl_adaptor: add
+missing of_node_put()" (Javier Carrasco); a posting for the stable kernels
+gives its upstream commit as `5beb6fba25db`. In a kernel clone,
 
 ```console
 $ git log --oneline v6.6.. -- drivers/gpu/drm/mediatek/mtk_disp_ovl_adaptor.c
 ```
 
-lists the candidates.
+shows it among the later changes to this file.
 
 Next: [the fix, and its proof](proof.md).
