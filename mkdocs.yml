@@ -5,6 +5,8 @@
 
 site_name: "SeaHorn by example: reference counts in Linux drivers"
 site_description: A SeaHorn tutorial on device-tree reference counting in Linux drivers.
+site_url: https://agurfinkel.github.io/seahorn-driver-tutorial/
+repo_url: https://github.com/agurfinkel/seahorn-driver-tutorial
 use_directory_urls: true
 
 docs_dir: docs
