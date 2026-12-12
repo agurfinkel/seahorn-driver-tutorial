@@ -191,8 +191,10 @@ Device trees in v6.6 do point `phys` at such nodes; the i.MX8MM USB
 controllers in `arch/arm64/boot/dts/freescale/imx8mm.dtsi` are an example.
 Whether a given board reaches this code depends on its host driver (some
 set `skip_phy_initialization`), but any consumer that reaches `_of_phy_get()` with such an entry leaks
-one reference per call. Patches fixing this leak were posted to the kernel
-mailing lists in late 2024.
+one reference per call. A fix was posted to the kernel
+mailing lists in late 2024 as "phy: core: Fix an OF node refcount leakage in
+\_of\_phy\_get()" (Zijun Hu, patch 4 of the series "phy: core: Fix bugs for
+several APIs and simplify an API").
 
 ## The fix, and a second leak
 
@@ -241,7 +243,8 @@ in another place. `_of_phy_get()` then drops its own reference
 This leak is on the success path: it happens on every lookup of a PHY
 whose node is a child of its provider's node (by default the provider's
 `children` is its own node). PHY drivers with several ports often describe
-each port as such a child. We have not looked up whether it has been fixed upstream; in a
+each port as such a child. It was fixed upstream by patch 5 of the same series, "phy: core: Fix an OF
+node refcount leakage in of\_phy\_provider\_lookup()" (commit `a2d633cb1421`); in a
 kernel clone,
 
 ```console

@@ -100,10 +100,11 @@ use it.
 - The leak in step 2 is in Linux v6.6. [Step 2](bug.md#is-this-a-real-bug)
   names the upstream fix as a stable-kernel posting gives it; check it in
   a kernel clone before you quote the hash.
-- For the `usb-nop-xceiv` leak of step 5, fixing patches were posted in
-  late 2024; the tutorial does not say whether one was merged. The second
-  leak of step 5 (`of_phy_provider_lookup()`) comes from reading v6.6; the
-  tutorial does not say whether it was reported or fixed upstream.
+- Both leaks of step 5 are addressed by one patch series from late 2024
+  ("phy: core: Fix bugs for several APIs and simplify an API", Zijun Hu,
+  patches 4 and 5). The tutorial gives the upstream commit only for the
+  `of_phy_provider_lookup()` fix (`a2d633cb1421`); look up the commit of the
+  `_of_phy_get()` fix in a kernel clone before you quote one.
 - Step 5 changes the property: it checks the helper on every return, not
   only on failure, because the `usb-nop-xceiv` leak happens on a run that
   succeeds. Exercise 1 of step 5 shows what the probe property misses.
