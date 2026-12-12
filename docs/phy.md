@@ -143,6 +143,17 @@ where `of_model_check_balanced()` is `sassert(of_refs == 0)` without the
 condition `ret != 0` of the probe check. This is stronger than the probe
 property of the earlier steps: a leak on a successful path also counts.
 
+The figure shows the call chain from the harness down to the lookup, and
+where the model takes and drops references on the way. Both leaks, found
+below, are returns deep in the chain; the reference they keep is still
+held when `usb_phy_roothub_alloc()` returns to `main()`, where
+`of_model_check_balanced()` asserts `of_refs == 0`.
+
+<figure markdown="span">
+[![Call chain: the harness calls usb_phy_roothub_alloc, which loops over the phys entries and calls usb_phy_roothub_add_phy, devm_of_phy_get_by_index, _of_phy_get and of_phy_provider_lookup; the env/ model gives of_parse_phandle_with_args (+1 on args.np), the provider list (E6) and of_get_next_child (+1 next, -1 previous); _of_phy_get drops args.np at out_unlock; leak 1 and leak 2 are marked in _of_phy_get and of_phy_provider_lookup; the harness checks of_refs == 0 after the call](img/phy-chain.svg)](img/phy-chain.svg)
+<figcaption>Step 5: the call chain through the USB and PHY cores, the environment it calls, and the property checked when the helper returns.</figcaption>
+</figure>
+
 ## The environment
 
 Three additions to `env/`, each a claim to check like E1 to E5:
@@ -186,6 +197,14 @@ returns 0; the device tree has one entry, so the loop ends and
 
 Nothing fails on this run. A check at failed probes, as in steps 2 to 4,
 would not see it: the caller treats the leaking error as a normal answer.
+
+In the flow of `_of_phy_get()`, every path that takes the reference ends at
+`out_unlock`, except the `usb-nop-xceiv` return:
+
+<figure markdown="span">
+[![Flow of _of_phy_get: of_parse_phandle_with_args takes +1 on args.np or fails and returns with no reference; if of_device_is_compatible answers yes for usb-nop-xceiv, return ERR_PTR(-ENODEV) keeps args.np (leak 1, red, dashed), and -DTUTORIAL_FIX adds of_node_put(args.np) first; otherwise of_phy_provider_lookup and the rest lead to out_unlock, which drops args.np; all returns go back to of_model_check_balanced](img/phy-get.svg)](img/phy-get.svg)
+<figcaption>Leak 1: the early return in <code>_of_phy_get()</code> skips <code>out_unlock</code>, and the fix of <code>-DTUTORIAL_FIX</code> on that path.</figcaption>
+</figure>
 
 Device trees in v6.6 do point `phys` at such nodes; the i.MX8MM USB
 controllers in `arch/arm64/boot/dts/freescale/imx8mm.dtsi` are an example.
@@ -239,6 +258,16 @@ are looking for, so the lookup returns from inside
 `for_each_child_of_node()` and keeps that reference: the leak of step 2,
 in another place. `_of_phy_get()` then drops its own reference
 (`refs=1`), and one is left.
+
+In the flow of the lookup, the iterator's +1 on `child` is dropped on every
+path that goes on to the next child, but not on the `return` inside the
+loop. The figure also shows the two invariants of [the proof](#the-proof)
+at the heads of the two loops.
+
+<figure markdown="span">
+[![Flow of of_phy_provider_lookup: a provider loop modelled by E6 and, for each provider, a for_each_child_of_node loop whose of_get_next_child takes +1 on the next child and drops the previous one; if the provider node matches it returns with no new reference; if child == node it returns from inside the child loop and keeps child (leak 2, red, dashed), and -DTUTORIAL_FIX2 adds of_node_put(child) first; back in _of_phy_get, out_unlock drops args.np before of_model_check_balanced checks of_refs == 0](img/phy-lookup.svg)](img/phy-lookup.svg)
+<figcaption>Leak 2: the return inside <code>for_each_child_of_node()</code> keeps <code>child</code>; with both fixes, the loop invariants give 0 references at the check.</figcaption>
+</figure>
 
 This leak is on the success path: it happens on every lookup of a PHY
 whose node is a child of its provider's node (by default the provider's

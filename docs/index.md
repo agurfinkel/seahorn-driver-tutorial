@@ -164,6 +164,18 @@ static void of_model_check_probe_exit(int ret)
 `of_model_init()` (which picks the watched node), runs probe, and calls
 `of_model_check_probe_exit()`.
 
+The picture below shows how the pieces fit. Every example has the same
+shape: the harness calls kernel code once, the kernel code calls the
+device-tree API, and the model behind that API moves the ghost counter
+`of_refs` up and down. The property is the assertion that the counter is
+back at 0 when the call returns; SeaHorn checks it on every run that the
+environment allows. (Click a figure to open it at full size.)
+
+<figure markdown="span">
+[![Three lanes: the harness in examples/ calls probe in kernel/, which calls of_node_get and of_node_put in the env/ model; the model adds or subtracts 1 on the ghost counter of_refs for the watched node W, and the harness asserts of_refs == 0 when probe fails; below, sea pf proves the program for every run, sea bpf only up to N loop iterations](img/overview.svg)](img/overview.svg)
+<figcaption>How an example is put together: the harness, the code under test, the hand-written environment with its ghost counter, and the property the harness checks.</figcaption>
+</figure>
+
 ## Step 1: a warm-up without loops
 
 `examples/warmup.c` is a made-up probe in kernel style. It looks up a child,

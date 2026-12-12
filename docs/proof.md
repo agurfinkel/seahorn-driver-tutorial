@@ -130,6 +130,17 @@ it is checked:
   there too. The over-put check holds because a put on `W` happens only
   when `node == W`, and then `refs > 0`.
 
+The same flow as in [step 2](bug.md#the-code), with the fix: the
+`return -EPROBE_DEFER` now passes through `of_node_put(node)`, and the
+invariant sits at the loop head, where every path back into the loop
+arrives. Each return reaches the property check with
+`of_refs - of_devres_refs == 0`.
+
+<figure markdown="span">
+[![The step 2 flow built with -DTUTORIAL_FIX: on the comp_pdev == NULL path, of_node_put(node) drops the iterator reference (-1) before return -EPROBE_DEFER; the loop head carries the invariant of_refs - of_devres_refs == (node == W ? 1 : 0); every return reaches of_model_check_probe_exit with of_refs - of_devres_refs == 0, so sea pf says unsat](img/mtk-fix.svg)](img/mtk-fix.svg)
+<figcaption>Step 3: the fixed return and the loop-head invariant that SeaHorn found; together they give 0 references at every return.</figcaption>
+</figure>
+
 The invariant also mentions the other loops: `_13` and `_24` are inside
 `of_match_node()` and `ovl_adaptor_comp_get_id()`, which SeaHorn inlined
 into the main loop. The full output is in `make invars`.

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 1024.6" width="1020" height="1024.6" role="img" aria-labelledby="t d">
+<title id="t">Call flow of the mediatek ovl_adaptor probe and the leaking return</title>
+<desc id="d">The harness examples/mtk_probe.c calls of_model_init and then mtk_disp_ovl_adaptor_probe, which calls ovl_adaptor_comp_init. Its for_each_child_of_node loop takes a reference on each child through the model of of_get_next_child (+1 on the next child, -1 on the previous one). continue is safe. When of_find_device_by_node returns NULL, the loop returns -EPROBE_DEFER (v6.6 line 440) with the reference still held: this leaking path reaches of_model_check_probe_exit with of_refs equal to 1, and sassert(of_refs == 0) fails, so sea pf answers sat. A found device goes to drm_of_component_match_add, which takes a second reference that devres owns (E5).</desc>
+<defs>
+<marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#1f1f1f"/></marker>
+<marker id="ah-call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#1f1f1f"/></marker>
+<marker id="ah-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#1f1f1f"/></marker>
+<marker id="ah-leak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.25" markerHeight="5.25" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker>
+<marker id="ah-fix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/></marker>
+<marker id="ah-read" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#6a2c91"/></marker>
+</defs>
+<!-- Own light background: legible on light and dark site themes. -->
+<rect x="0" y="0" width="1020" height="1024.6" rx="10" fill="#ffffff" stroke="#c8c8c8"/>
+<rect x="16" y="16" width="988" height="92" rx="8" fill="#f7f7f7" stroke="none" stroke-width="0"/>
+<text x="28.0" y="36" font-size="13" fill="#555555" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">harness </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">examples/mtk_probe.c</tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">, </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">main()</tspan></text>
+<rect x="30" y="44" width="400.892" height="55.8" rx="6" fill="#ececec" stroke="#555555" stroke-width="1.6"/>
+<text x="39" y="65.75" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">of_model_init();</text>
+<text x="39" y="87.05" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">ret = mtk_disp_ovl_adaptor_probe(&amp;pdev);</text>
+<text x="446.9" y="65.8" font-size="14" fill="#1f1f1f" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">picks the watched node </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">W </tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">(E4); </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">of_refs = 0</tspan></text>
+<rect x="16" y="124" width="640" height="654.6" rx="8" fill="#f5f8fd" stroke="none" stroke-width="0"/>
+<text x="270.4" y="146" font-size="15" fill="#2b5797" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="bold">kernel code: </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-weight="bold">kernel/mtk_disp_ovl_adaptor.c</tspan></text>
+<rect x="670" y="124" width="334" height="654.6" rx="8" fill="#fffbf0" stroke="none" stroke-width="0"/>
+<text x="687.3" y="146" font-size="15" fill="#8a5a00" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="bold">environment model: </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-weight="bold">env/of_model.c</tspan></text>
+<line x1="663" y1="124" x2="663" y2="778.6" stroke="#777" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="46" y="293" width="596" height="449.6" rx="10" fill="none" stroke="#2b5797" stroke-width="1.4" stroke-dasharray="2 3"/>
+<rect x="86" y="176" width="324.314" height="34.5" rx="6" fill="#e6effa" stroke="#2b5797" stroke-width="1.6"/>
+<text x="95" y="197.75" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">mtk_disp_ovl_adaptor_probe(pdev)</text>
+<rect x="86" y="236.5" width="343.458" height="34.5" rx="6" fill="#e6effa" stroke="#2b5797" stroke-width="1.6"/>
+<text x="95" y="258.25" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">ovl_adaptor_comp_init(dev, &amp;match)</text>
+<path d="M116,99.8 L116,176" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-call)" stroke-linejoin="round"/>
+<path d="M116,210.5 L116,236.5" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-call)" stroke-linejoin="round"/>
+<rect x="86" y="309" width="362.603" height="51.5" rx="6" fill="#e6effa" stroke="#2b5797" stroke-width="1.6"/>
+<text x="95" y="326" font-size="12" fill="#2b5797" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">loop head</text>
+<text x="95" y="347.75" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">for_each_child_of_node(parent, node)</text>
+<path d="M116,271 L116,309" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-call)" stroke-linejoin="round"/>
+<rect x="86" y="410.5" width="420.036" height="55.8" rx="6" fill="#e6effa" stroke="#2b5797" stroke-width="1.6"/>
+<text x="95" y="432.25" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">of_match_node(), of_device_is_available(),</text>
+<text x="95" y="453.55" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">ovl_adaptor_comp_get_id()</text>
+<path d="M286,360.5 L286,410.5" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-flow)" stroke-linejoin="round"/>
+<rect x="86" y="516.3" width="410.464" height="34.5" rx="6" fill="#e6effa" stroke="#2b5797" stroke-width="1.6"/>
+<text x="95" y="538.05" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">comp_pdev = of_find_device_by_node(node);</text>
+<path d="M286,466.3 L286,516.3" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-flow)" stroke-linejoin="round"/>
+<rect x="291" y="484.95" width="50.2941" height="16.9" rx="3" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="294" y="497.3" font-size="13" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">all yes</text>
+<rect x="86" y="652.8" width="276.452" height="55.8" rx="6" fill="#e6effa" stroke="#2b5797" stroke-width="1.6"/>
+<text x="95" y="674.55" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">drm_of_component_match_add(</text>
+<text x="135.426" y="695.85" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">..., node);</text>
+<rect x="402.452" y="612.8" width="219.018" height="72.8" rx="6" fill="#fdecea" stroke="#c62828" stroke-width="3"/>
+<text x="411.5" y="629.8" font-size="12" fill="#c62828" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">LEAK: </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">node </tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">still held</tspan></text>
+<text x="411.452" y="651.55" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">return -EPROBE_DEFER;</text>
+<text x="411.452" y="672.85" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">v6.6 line 440</text>
+<path d="M286,550.8 L286,652.8" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-flow)" stroke-linejoin="round"/>
+<rect x="185.856" y="562.45" width="95.1437" height="16.9" rx="3" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="278" y="574.8" font-size="13" fill="#1f1f1f" text-anchor="end" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">device found</text>
+<path d="M466.464,550.8 L466.464,566.8 L511.961,566.8 L511.961,612.8" fill="none" stroke="#ffffff" stroke-width="11"/>
+<path d="M466.464,550.8 L466.464,566.8 L511.961,566.8 L511.961,612.8" fill="none" stroke="#c62828" stroke-width="4" stroke-dasharray="10 5" marker-end="url(#ah-leak)" stroke-linejoin="round"/>
+<rect x="357.929" y="578.45" width="147.032" height="16.9" rx="3" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="501.961" y="590.8" font-size="13" fill="#c62828" text-anchor="end" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">comp_pdev == NULL</text>
+<path d="M86,680.7 L64,680.7 L64,382.5 L116,382.5 L116,360.5" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-flow)" stroke-linejoin="round"/>
+<path d="M86,438.4 L64,438.4" fill="none" stroke="#1f1f1f" stroke-width="1.7" stroke-linejoin="round"/>
+<text x="92.0" y="490.3" font-size="13" fill="#1f1f1f" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">any no: </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">continue</tspan></text>
+<text x="70" y="730.6" font-size="13" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">next child</text>
+<rect x="680" y="303" width="314" height="83.4" rx="6" fill="#fff4d6" stroke="#8a5a00" stroke-width="1.8" stroke-dasharray="7 4"/>
+<text x="689" y="323.9" font-size="14" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">of_get_next_child(parent, prev)</text>
+<text x="740.9" y="348.9" font-size="14" fill="#1f1f1f" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">next child, or </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">NULL </tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">(E1)</tspan></text>
+<text x="740.9" y="373.9" font-size="14" fill="#1f1f1f" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">drops </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">prev</tspan></text>
+<rect x="690" y="333.28" width="34" height="22" rx="11" fill="#1b5e20" stroke="#1b5e20" stroke-width="1"/>
+<text x="707" y="349.78" font-size="15" fill="#ffffff" text-anchor="middle" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="bold">+1</text>
+<rect x="690" y="358.28" width="34" height="22" rx="3" fill="#ffffff" stroke="#0d47a1" stroke-width="2.2"/>
+<text x="707" y="374.78" font-size="15" fill="#0d47a1" text-anchor="middle" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="bold">−1</text>
+<rect x="680" y="410.5" width="314" height="33.4" rx="6" fill="#fff4d6" stroke="#8a5a00" stroke-width="1.8" stroke-dasharray="7 4"/>
+<text x="689" y="431.4" font-size="14" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">any answer, no reference (E3)</text>
+<rect x="680" y="512.3" width="314" height="33.4" rx="6" fill="#fff4d6" stroke="#8a5a00" stroke-width="1.8" stroke-dasharray="7 4"/>
+<text x="689.0" y="533.2" font-size="14" fill="#1f1f1f" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">a device, or </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">NULL </tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">(E3)</tspan></text>
+<rect x="680" y="678.6" width="314" height="83.4" rx="6" fill="#fff4d6" stroke="#8a5a00" stroke-width="1.8" stroke-dasharray="7 4"/>
+<text x="689" y="699.5" font-size="14" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">of_node_get(node)</text>
+<text x="740.88" y="724.5" font-size="14" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">owned by devres (E5):</text>
+<text x="740.88" y="749.5" font-size="14" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">of_devres_refs++</text>
+<rect x="690" y="708.88" width="34" height="22" rx="11" fill="#1b5e20" stroke="#1b5e20" stroke-width="1"/>
+<text x="707" y="725.38" font-size="15" fill="#ffffff" text-anchor="middle" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="bold">+1</text>
+<path d="M448.603,340.75 L680,340.75" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-call)" stroke-linejoin="round"/>
+<path d="M506.036,427.2 L680,427.2" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-call)" stroke-linejoin="round"/>
+<path d="M496.464,533.55 L680,533.55" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-call)" stroke-linejoin="round"/>
+<path d="M362.452,696.6 L680,696.6" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-call)" stroke-linejoin="round"/>
+<rect x="16" y="792.6" width="988" height="150" rx="8" fill="#f7f7f7" stroke="none" stroke-width="0"/>
+<text x="28.0" y="812.6" font-size="13" fill="#555555" xml:space="preserve"></text>
+<rect x="30" y="816.6" width="541.961" height="94.1" rx="6" fill="#f3e8fb" stroke="#6a2c91" stroke-width="3"/>
+<text x="39.0" y="833.6" font-size="12" fill="#6a2c91" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">THE PROPERTY, checked in </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">main()</tspan></text>
+<text x="39" y="855.35" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">of_model_check_probe_exit(ret)</text>
+<text x="39.0" y="876.65" font-size="15" fill="#1f1f1f" xml:space="preserve"><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">if </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">ret != 0</tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">:  </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">of_refs -= of_devres_refs;  </tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">(E5)</tspan></text>
+<text x="79.4258" y="897.95" font-size="15" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">sassert(of_refs == 0);</text>
+<text x="587.961" y="836.6" font-size="14" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">the leaking path arrives with</text>
+<text x="588.0" y="857.6" font-size="14" fill="#1f1f1f" xml:space="preserve"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">of_refs - of_devres_refs == 1</tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">:</tspan></text>
+<text x="587.961" y="878.6" font-size="14" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">the assertion fails,</text>
+<text x="588.0" y="899.6" font-size="14" fill="#1f1f1f" xml:space="preserve"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">sea pf </tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">says </tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="bold">sat</tspan></text>
+<path d="M86,334.75 L30,334.75 L30,816.6" fill="none" stroke="#1f1f1f" stroke-width="1.7" marker-end="url(#ah-flow)" stroke-linejoin="round"/>
+<text x="38.0" y="770.6" font-size="13" fill="#1f1f1f" xml:space="preserve"><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">node == NULL</tspan><tspan font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">: loop ends, probe returns </tspan><tspan font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">ret</tspan></text>
+<path d="M511.961,685.6 L511.961,816.6" fill="none" stroke="#ffffff" stroke-width="11"/>
+<path d="M511.961,685.6 L511.961,816.6" fill="none" stroke="#c62828" stroke-width="4" stroke-dasharray="10 5" marker-end="url(#ah-leak)" stroke-linejoin="round"/>
+<rect x="24" y="956.6" width="32" height="20" rx="4" fill="#e6effa" stroke="#2b5797" stroke-width="1.6"/>
+<text x="64" y="971.6" font-size="13" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">kernel code (Linux v6.6)</text>
+<rect x="248.757" y="956.6" width="32" height="20" rx="4" fill="#fff4d6" stroke="#8a5a00" stroke-width="1.8" stroke-dasharray="7 4"/>
+<text x="288.757" y="971.6" font-size="13" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">environment model (env/)</text>
+<rect x="486.948" y="956.6" width="32" height="20" rx="4" fill="#ececec" stroke="#555555" stroke-width="1.6"/>
+<text x="526.948" y="971.6" font-size="13" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">harness (examples/)</text>
+<rect x="684.388" y="955.6" width="34" height="22" rx="11" fill="#1b5e20" stroke="#1b5e20" stroke-width="1"/>
+<text x="701.388" y="972.1" font-size="15" fill="#ffffff" text-anchor="middle" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="bold">+1</text>
+<text x="725.388" y="971.6" font-size="13" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">reference taken</text>
+<rect x="23" y="983.6" width="34" height="22" rx="3" fill="#ffffff" stroke="#0d47a1" stroke-width="2.2"/>
+<text x="40" y="1000.1" font-size="15" fill="#0d47a1" text-anchor="middle" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="bold">−1</text>
+<text x="64" y="999.6" font-size="13" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">reference dropped</text>
+<path d="M209.443,994.6 L241.443,994.6" fill="none" stroke="#ffffff" stroke-width="11"/>
+<path d="M209.443,994.6 L241.443,994.6" fill="none" stroke="#c62828" stroke-width="4" stroke-dasharray="10 5" marker-end="url(#ah-leak)" stroke-linejoin="round"/>
+<text x="249.443" y="999.6" font-size="13" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">leaking path</text>
+<rect x="353.192" y="984.6" width="32" height="20" rx="4" fill="#f3e8fb" stroke="#6a2c91" stroke-width="3"/>
+<text x="393.192" y="999.6" font-size="13" fill="#1f1f1f" text-anchor="start" xml:space="preserve" font-family="'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">property check</text>
+</svg>

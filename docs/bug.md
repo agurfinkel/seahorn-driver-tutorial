@@ -64,6 +64,18 @@ and the match table, and probe itself, all verbatim. The harness,
 code reads (`dev->parent->parent->of_node->parent`), picks the watched node,
 runs `mtk_disp_ovl_adaptor_probe()` and checks the property.
 
+The flow below follows one run through this code. The iterator's reference
+is the +1 that the model of `of_get_next_child()` counts on the watched
+node; every path back to the loop head drops it again, and only the
+`return` at line 440 leaves the loop with it. That path reaches the
+property check with one reference left, so the assertion
+`of_refs == 0` can fail.
+
+<figure markdown="span">
+[![Flow from the harness into mtk_disp_ovl_adaptor_probe, ovl_adaptor_comp_init and its for_each_child_of_node loop; of_get_next_child in the model takes +1 on the next child and drops the previous one; continue paths return to the loop head; when of_find_device_by_node returns NULL, return -EPROBE_DEFER leaves the loop with node still held (the leaking path, red, dashed) and reaches of_model_check_probe_exit with of_refs - of_devres_refs == 1, so sea pf says sat](img/mtk-leak.svg)](img/mtk-leak.svg)
+<figcaption>Step 2: where the reference is taken (+1), where it is dropped (&minus;1), and the leaking return that keeps it until the property check.</figcaption>
+</figure>
+
 ## SeaHorn finds it
 
 ```console
